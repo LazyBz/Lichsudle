@@ -679,7 +679,7 @@
         s.type = "button";
         s.classList.add("pick");
         s.title = "Bấm để đoán nhân vật này";
-        s.onclick = () => { if (confirm(`Đoán đáp án là "${c.name}"?`)) q20Guess(c); };
+        s.onclick = () => q20Guess(c);
       }
       chips.appendChild(s);
     });
