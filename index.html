@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sử Việt Đoán Người</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🐉 SỬ VIỆT ĐOÁN NGƯỜI</h1>
+  <p class="sub">Đoán nhân vật lịch sử Việt Nam bí ẩn. Chơi bao nhiêu ván tùy thích!</p>
+  <div class="bar">
+    <button id="btn-new">Ván mới</button>
+    <button id="btn-hint" disabled>Gợi ý</button>
+    <button id="btn-giveup">Bỏ cuộc</button>
+    <button id="btn-list">Danh sách</button>
+    <button id="btn-lb">🏆 Bảng điểm</button>
+    <button id="btn-help">Cách chơi</button>
+  </div>
+  <div class="stats" id="stats">
+    <div id="stats-info"></div>
+    <div class="sbtns">
+      <button id="btn-name">Đổi tên</button>
+      <button id="btn-session">Phiên mới</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="inputwrap" id="inputwrap">
+    <input id="guess" type="text" placeholder="Gõ tên nhân vật (có thể không dấu)…" autocomplete="off">
+    <ul id="suggest" hidden></ul>
+  </div>
+  <div id="hintbox" class="hintbox" hidden></div>
+
+  <div class="grid head">
+    <div>Nhân vật</div><div>Giới tính</div><div>Thời kỳ</div><div>Vai trò</div>
+    <div>Năm sinh</div><div>Năm mất</div><div>Quê</div>
+  </div>
+  <div id="rows"></div>
+
+  <div id="result" class="result" hidden></div>
+</main>
+
+<footer>Made by Abu</footer>
+
+<dialog id="dlg-help">
+  <h2>Cách chơi</h2>
+  <p>Mỗi ván có một nhân vật bí mật. Gõ tên một nhân vật bất kỳ để so sánh thuộc tính.</p>
+  <p><span class="chip g">Xanh</span> trùng khớp &nbsp; <span class="chip y">Vàng</span> trùng một phần (vai trò) &nbsp; <span class="chip r">Đỏ</span> không khớp</p>
+  <p>Ở năm sinh / năm mất: <b>↑</b> nghĩa là đáp án <b>muộn hơn</b>, <b>↓</b> nghĩa là đáp án <b>sớm hơn</b>. Dấu <b>?</b> là chưa rõ năm.</p>
+  <p><b>Tính điểm:</b> thắng được 100 điểm, mỗi lượt đoán thêm sau lượt đầu trừ 8 điểm (tối thiểu 20). Dùng Gợi ý trừ 15 điểm. Thắng liên tiếp được cộng thêm 10 điểm mỗi ván từ ván thứ hai (tối đa +50). Bỏ cuộc được 0 điểm và mất chuỗi thắng.</p>
+  <p>Sau 5 lượt đoán sẽ mở nút Gợi ý. Hết ván, game hiện tiểu sử ngắn để bạn ôn bài.</p>
+  <form method="dialog"><button>Đã hiểu</button></form>
+</dialog>
+
+<dialog id="dlg-name">
+  <form method="dialog">
+    <h2>Tên của bạn</h2>
+    <p>Nhập tên để ghi điểm cho phiên chơi này.</p>
+    <input id="nameinput" type="text" maxlength="20" placeholder="Ví dụ: Abu" autocomplete="off">
+    <p>
+      <button>Lưu tên</button>
+      <button type="button" id="btn-nameclear" class="ghost">Xóa tên</button>
+    </p>
+    <p class="hint">Bấm "Xóa tên" rồi nhập tên mới, hoặc để trống và bấm "Lưu tên" để dùng tên "Ẩn danh". Điểm của phiên hiện tại vẫn được giữ.</p>
+  </form>
+</dialog>
+
+<dialog id="dlg-lb">
+  <h2>🏆 Bảng điểm (trên máy này)</h2>
+  <div id="lbbody"></div>
+  <form method="dialog">
+    <button>Đóng</button>
+    <button type="button" id="btn-lbclear" class="ghost">Xóa bảng điểm</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-list">
+  <h2>Danh sách nhân vật (<span id="count"></span>)</h2>
+  <input id="listfilter" type="text" placeholder="Lọc theo tên, thời kỳ…">
+  <div id="listbody"></div>
+  <form method="dialog"><button>Đóng</button></form>
+</dialog>
+
+<script src="data.js"></script>
+<script src="bios.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
