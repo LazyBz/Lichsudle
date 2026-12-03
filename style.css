@@ -70,6 +70,7 @@ main[hidden]{display:none}
 .qgroup h4{margin:0 0 6px;font-size:.78rem;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
 .qrow{display:flex;flex-wrap:wrap;gap:6px}
 .yearin{width:92px;padding:5px 8px;font-size:.9rem;border-radius:8px;border:2px solid var(--gold);background:#fff4dc;color:#3a1208}
+.yearin.namein{width:130px}
 .qyear .qrow{align-items:center}
 .qyear small{opacity:.7}
 .qbtn{padding:6px 10px;font-size:.82rem;border-radius:8px}

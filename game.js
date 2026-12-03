@@ -680,6 +680,43 @@
     g.append(h, row);
     box.appendChild(g);
   }
+  // Câu hỏi "Tên có chữ ...?": người chơi gõ một chữ (không cần dấu), dùng để tách những người còn lại cuối cùng
+  function addNameRow(box) {
+    const g = document.createElement("div");
+    g.className = "qgroup qyear";
+    const h = document.createElement("h4");
+    h.textContent = "Tên gọi";
+    const row = document.createElement("div");
+    row.className = "qrow";
+    const lab = document.createElement("span");
+    lab.textContent = "Tên có chữ";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.maxLength = 12;
+    inp.placeholder = "VD: Thánh";
+    inp.className = "yearin namein";
+    const btn = document.createElement("button");
+    btn.className = "qbtn qask";
+    btn.textContent = "Hỏi";
+    const ask = () => {
+      const w = inp.value.trim().replace(/\s+/g, " ");
+      if (!w) { inp.focus(); return; }
+      const nw = norm(w);
+      inp.value = "";
+      if (qa.some((x) => x.q.key === "name:" + nw)) return; // đã hỏi chữ này rồi
+      q20Ask({
+        key: "name:" + nw,
+        group: "Tên gọi",
+        label: `Tên có chữ "${w}"?`,
+        test: (c) => norm(c.name).split(" ").includes(nw) || (nw.includes(" ") && norm(c.name).includes(nw)),
+      });
+    };
+    btn.onclick = ask;
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+    row.append(lab, inp, btn, Object.assign(document.createElement("small"), { textContent: "(gõ không dấu cũng được)" }));
+    g.append(h, row);
+    box.appendChild(g);
+  }
   function newQ20() {
     if (!qList) qList = buildQuestions();
     const c = pickFresh(CHARACTERS, (x) => x.name, qAnswer && qAnswer.name);
@@ -714,6 +751,7 @@
     });
     addYearRow(box, "b");
     addYearRow(box, "d");
+    addNameRow(box);
     q20Render();
     syncBar();
   }
