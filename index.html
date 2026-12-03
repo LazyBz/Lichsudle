@@ -10,6 +10,11 @@
 <header>
   <h1>🐉 SỬ VIỆT ĐOÁN NGƯỜI</h1>
   <p class="sub">Đoán nhân vật lịch sử Việt Nam bí ẩn. Chơi bao nhiêu ván tùy thích!</p>
+  <nav class="tabs">
+    <button class="tab on" data-mode="classic">🔎 Cổ điển</button>
+    <button class="tab" data-mode="q20">❓ 20 câu hỏi</button>
+    <button class="tab" data-mode="quote">💬 Câu nói</button>
+  </nav>
   <div class="bar">
     <button id="btn-new">Ván mới</button>
     <button id="btn-hint" disabled>Gợi ý</button>
@@ -27,7 +32,7 @@
   </div>
 </header>
 
-<main>
+<main id="view-classic">
   <div class="inputwrap" id="inputwrap">
     <input id="guess" type="text" placeholder="Gõ tên nhân vật (có thể không dấu)…" autocomplete="off">
     <ul id="suggest" hidden></ul>
@@ -43,11 +48,42 @@
   <div id="result" class="result" hidden></div>
 </main>
 
+<main id="view-q20" hidden>
+  <p class="modehint">Hỏi tối đa 20 câu "Có / Không" để thu hẹp nhân vật bí mật, rồi đoán. Được đoán sai tối đa 3 lần.</p>
+  <div id="q20-status" class="qstatus"></div>
+  <div class="inputwrap">
+    <input id="q20-guess" type="text" placeholder="Biết rồi? Gõ tên nhân vật để đoán…" autocomplete="off">
+    <ul id="q20-suggest" hidden></ul>
+  </div>
+  <div id="q20-questions" class="qgroups"></div>
+  <div id="q20-log" class="qlog"></div>
+  <details id="q20-cands" class="cands">
+    <summary id="q20-csum"></summary>
+    <div id="q20-chips"></div>
+  </details>
+  <div id="q20-result" class="result" hidden></div>
+</main>
+
+<main id="view-quote" hidden>
+  <p class="modehint">Câu nói hoặc câu thơ dưới đây là của ai? Có 3 lượt đoán, mỗi lần sai sẽ mở thêm một gợi ý.</p>
+  <blockquote id="qt-text" class="quote"></blockquote>
+  <div class="inputwrap">
+    <input id="qt-guess" type="text" placeholder="Gõ tên nhân vật (có thể không dấu)…" autocomplete="off">
+    <ul id="qt-suggest" hidden></ul>
+  </div>
+  <div id="qt-status" class="qstatus"></div>
+  <div id="qt-hints" class="hintbox" hidden></div>
+  <div id="qt-result" class="result" hidden></div>
+</main>
+
 <footer>Made by Abu</footer>
 
 <dialog id="dlg-help">
   <h2>Cách chơi</h2>
-  <p>Mỗi ván có một nhân vật bí mật. Gõ tên một nhân vật bất kỳ để so sánh thuộc tính.</p>
+  <p><b>3 chế độ chơi</b> (chọn ở thanh phía trên):</p>
+  <p><b>🔎 Cổ điển:</b> mỗi ván có một nhân vật bí mật. Gõ tên một nhân vật bất kỳ để so sánh thuộc tính.</p>
+  <p><b>❓ 20 câu hỏi:</b> hỏi tối đa 20 câu có/không (giới tính, thời kỳ, vai trò, quê, năm sinh/mất…), danh sách nhân vật còn phù hợp sẽ thu hẹp dần. Đoán sai tối đa 3 lần. Càng ít câu hỏi và ít lần đoán sai thì điểm càng cao.</p>
+  <p><b>💬 Câu nói:</b> đoán xem câu nói hoặc câu thơ là của ai, có 3 lượt đoán. Mỗi lần sai mở thêm một gợi ý; bấm Gợi ý để mở sớm (trừ 10 điểm). Thắng ngay lượt đầu được 100 điểm, lượt hai 60, lượt ba 30.</p>
   <p><span class="chip g">Xanh</span> trùng khớp &nbsp; <span class="chip y">Vàng</span> trùng một phần (vai trò) &nbsp; <span class="chip r">Đỏ</span> không khớp</p>
   <p>Ở năm sinh / năm mất: <b>↑</b> nghĩa là đáp án <b>muộn hơn</b>, <b>↓</b> nghĩa là đáp án <b>sớm hơn</b>. Dấu <b>?</b> là chưa rõ năm.</p>
   <p><b>Tính điểm:</b> thắng được 100 điểm, mỗi lượt đoán thêm sau lượt đầu trừ 8 điểm (tối thiểu 20). Dùng Gợi ý trừ 15 điểm. Thắng liên tiếp được cộng thêm 10 điểm mỗi ván từ ván thứ hai (tối đa +50). Bỏ cuộc được 0 điểm và mất chuỗi thắng.</p>
@@ -86,6 +122,7 @@
 
 <script src="data.js"></script>
 <script src="bios.js"></script>
+<script src="quotes.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

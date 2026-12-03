@@ -129,9 +129,10 @@
     const j = await (await fetch(u)).json();
     const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
     const n = norm(name);
-    // Chỉ nhận kết quả có tiêu đề khớp tên, tránh lấy nhầm người khác
+    // Chỉ nhận kết quả có tiêu đề TRÙNG tên (hoặc "Tên (chú thích)"), tránh lấy nhầm người khác tên gần giống
     const notPlace = (t) => !/\((phuong|xa|huyen|quan|thi tran|tinh|thanh pho)\b/.test(norm(t));
-    const hit = pages.find((p) => p.thumbnail && notPlace(p.title) && (norm(p.title).includes(n) || n.includes(norm(p.title))));
+    const sameName = (t) => norm(t) === n || norm(t).startsWith(n + " (");
+    const hit = pages.find((p) => p.thumbnail && notPlace(p.title) && sameName(p.title));
     return hit ? hit.thumbnail.source : null;
   }
   function fetchImage(c) {
@@ -156,7 +157,8 @@
     return (w.length > 1 ? w[w.length - 2][0] + w[w.length - 1][0] : w[0][0]).toUpperCase();
   }
   function closeCard() { const o = $("card-overlay"); if (o) o.remove(); }
-  function showCard(won) {
+  // ch: nhân vật đáp án; winText: dòng huy hiệu khi thắng; quote: {q, src} (chế độ Câu nói)
+  function showCard(won, ch, winText, quote) {
     closeCard();
     const o = document.createElement("div");
     o.id = "card-overlay";
@@ -168,7 +170,7 @@
 
     const badge = document.createElement("div");
     badge.className = "badge";
-    badge.textContent = won ? `🎉 Chính xác! Đoán trong ${guesses.length} lượt` : "Đáp án là";
+    badge.textContent = won ? winText : "Đáp án là";
     const score = document.createElement("div");
     score.className = "cscore";
     score.textContent = won
@@ -178,11 +180,11 @@
     const photo = document.createElement("div");
     photo.className = "photo";
     const ini = document.createElement("span");
-    ini.textContent = initials(answer.name);
+    ini.textContent = initials(ch.name);
     photo.appendChild(ini);
-    const shown = answer;
-    imgPromise.then((url) => {
-      if (!url || shown !== answer || !photo.isConnected) return;
+    const shown = ch;
+    fetchImage(ch).then((url) => {
+      if (!url || !photo.isConnected) return;
       const im = new Image();
       im.alt = shown.name;
       im.onload = () => { photo.innerHTML = ""; photo.appendChild(im); };
@@ -190,12 +192,21 @@
     });
 
     const h = document.createElement("h2");
-    h.textContent = answer.name;
+    h.textContent = ch.name;
     const meta = document.createElement("div");
     meta.className = "cmeta";
-    meta.textContent = `${answer.era} · ${fmtYear(answer.b)} – ${fmtYear(answer.d)}`;
+    meta.textContent = `${ch.era} · ${fmtYear(ch.b)} – ${fmtYear(ch.d)}`;
     const bio = document.createElement("p");
-    bio.textContent = answer.ts;
+    bio.textContent = ch.ts;
+    let qEl = null;
+    if (quote) {
+      qEl = document.createElement("div");
+      qEl.className = "cquote";
+      qEl.textContent = quote.q;
+      const s = document.createElement("small");
+      s.textContent = "— " + quote.src;
+      qEl.appendChild(s);
+    }
     const credit = document.createElement("div");
     credit.className = "credit";
     credit.textContent = "Ảnh: Wikipedia";
@@ -211,7 +222,9 @@
     close.onclick = closeCard;
     btns.append(next, close);
 
-    card.append(badge, score, photo, h, meta, bio, credit, btns);
+    card.append(badge, score, photo, h, meta);
+    if (qEl) card.appendChild(qEl);
+    card.append(bio, credit, btns);
     o.appendChild(card);
     document.body.appendChild(o);
     next.focus();
@@ -219,7 +232,9 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCard(); });
 
   // Chọn ngẫu nhiên, tránh lặp lại nhân vật vừa rồi
-  function newGame() {
+  let mode = "classic";
+  function newGame() { ({ classic: newClassic, q20: newQ20, quote: newQuote })[mode](); }
+  function newClassic() {
     let c;
     do { c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]; }
     while (answer && c === answer && CHARACTERS.length > 1);
@@ -328,22 +343,9 @@
     over = true;
     $("guess").disabled = true;
     $("btn-hint").disabled = true;
-    let pts = 0;
-    if (won) {
-      pts = Math.max(20, 100 - (guesses.length - 1) * 8);
-      if (hintUsed) pts = Math.max(10, pts - 15);
-      session.streak++;
-      session.won++;
-      session.bestStreak = Math.max(session.bestStreak, session.streak);
-      if (session.streak > 1) pts += Math.min(50, (session.streak - 1) * 10);
-    } else {
-      session.streak = 0;
-    }
-    session.played++;
-    session.score += pts;
-    lastPts = pts;
-    saveSession();
-    renderStats();
+    let base = Math.max(20, 100 - (guesses.length - 1) * 8);
+    if (hintUsed) base = Math.max(10, base - 15);
+    award(won, base);
     const r = $("result");
     r.hidden = false;
     r.innerHTML = "";
@@ -361,7 +363,27 @@
     // Khi đoán đúng, tiểu sử đã hiện ngay dưới hàng kết quả nên không lặp lại
     if (won) r.append(h, p2, b); else r.append(h, p1, p2, b);
     r.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    showCard(won);
+    showCard(won, answer, `🎉 Chính xác! Đoán trong ${guesses.length} lượt`);
+  }
+
+  // Cộng điểm chung cho cả 3 chế độ: base = điểm gốc nếu thắng; thắng liên tiếp được cộng thêm
+  function award(won, base) {
+    let pts = 0;
+    if (won) {
+      pts = base;
+      session.streak++;
+      session.won++;
+      session.bestStreak = Math.max(session.bestStreak, session.streak);
+      if (session.streak > 1) pts += Math.min(50, (session.streak - 1) * 10);
+    } else {
+      session.streak = 0;
+    }
+    session.played++;
+    session.score += pts;
+    lastPts = pts;
+    saveSession();
+    renderStats();
+    return pts;
   }
 
   // Gợi ý tên
@@ -403,11 +425,20 @@
 
   // Nút
   $("btn-new").onclick = () => {
-    if (!over && guesses.length > 0 && !confirm("Bỏ ván hiện tại và bắt đầu ván mới?")) return;
+    const busy = mode === "classic" ? !over && guesses.length > 0
+      : mode === "q20" ? !qOver && (qa.length > 0 || qWrong > 0)
+      : !qtOver && qtWrong.length > 0;
+    if (busy && !confirm("Bỏ ván hiện tại và bắt đầu ván mới?")) return;
     newGame();
   };
-  $("btn-giveup").onclick = () => { if (!over) finish(false); };
+  $("btn-giveup").onclick = () => {
+    if (mode === "classic") { if (!over) finish(false); }
+    else if (mode === "q20") { if (!qOver) q20Finish(false); }
+    else if (!qtOver) qtFinish(false);
+  };
   $("btn-hint").onclick = () => {
+    if (mode === "quote") { qtHint(); return; }
+    if (mode !== "classic") return;
     const h = $("hintbox");
     h.hidden = false;
     hintUsed = true;
@@ -447,6 +478,242 @@
   $("btn-lbclear").onclick = () => {
     if (confirm("Xóa toàn bộ bảng điểm trên máy này?")) { localStorage.removeItem(LB_KEY); renderLB(); }
   };
+
+  // ===== Ô gợi ý tên dùng chung cho 2 chế độ mới =====
+  function attachSuggest(inp, ul, isOpen, exclude, pick) {
+    let ms = [], sel = -1;
+    const hide = () => { ul.hidden = true; ms = []; sel = -1; };
+    const paint = () => [...ul.children].forEach((li, i) => (li.className = i === sel ? "sel" : ""));
+    const choose = (c) => { inp.value = ""; hide(); pick(c); };
+    inp.addEventListener("input", () => {
+      const q = norm(inp.value);
+      if (!q || !isOpen()) return hide();
+      const ex = exclude();
+      ms = CHARACTERS.filter((c) => !ex.includes(c) && norm(c.name).includes(q))
+        .sort((a, b) => norm(a.name).indexOf(q) - norm(b.name).indexOf(q)).slice(0, 8);
+      sel = ms.length ? 0 : -1;
+      ul.innerHTML = "";
+      ms.forEach((c, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = "<span></span><small></small>";
+        li.firstChild.textContent = c.name;
+        li.lastChild.textContent = c.era;
+        if (i === sel) li.className = "sel";
+        li.onmousedown = (e) => { e.preventDefault(); choose(c); };
+        ul.appendChild(li);
+      });
+      ul.hidden = !ms.length;
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && ms.length) { e.preventDefault(); sel = (sel + 1) % ms.length; paint(); }
+      else if (e.key === "ArrowUp" && ms.length) { e.preventDefault(); sel = (sel - 1 + ms.length) % ms.length; paint(); }
+      else if (e.key === "Enter") { if (sel >= 0) choose(ms[sel]); }
+      else if (e.key === "Escape") hide();
+    });
+    inp.addEventListener("blur", () => setTimeout(hide, 100));
+    return hide;
+  }
+  function showResult(el, won, ch, line, showBio) {
+    el.hidden = false;
+    el.innerHTML = "";
+    const h = document.createElement("h2");
+    h.textContent = (won ? "🎉 Chính xác! " : "Đáp án là: ") + ch.name;
+    const p2 = document.createElement("p");
+    p2.className = "meta";
+    p2.textContent = `${ch.era} · ${fmtYear(ch.b)} – ${fmtYear(ch.d)} · ${ch.roles.join(", ")} · Quê: ${ch.reg}` + (line ? " · " + line : "");
+    const b = document.createElement("button");
+    b.textContent = "Ván tiếp theo ▶";
+    b.onclick = newGame;
+    el.append(h);
+    if (showBio) { const p1 = document.createElement("p"); p1.textContent = ch.ts; el.append(p1); }
+    el.append(p2, b);
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  // ===== Chế độ 20 câu hỏi =====
+  // Hỏi các câu có/không về nhân vật bí mật (tối đa 20), được đoán sai tối đa 3 lần.
+  // Điểm thắng: 100 − 3/câu hỏi − 15/lần đoán sai (tối thiểu 20).
+  const Q_MAX = 20, Q_WRONG_MAX = 3;
+  let qList = null, qAnswer = null, qa = [], qWrong = 0, qGuessed = [], qCands = [], qOver = false, qHide = null;
+  function buildQuestions() {
+    const out = [];
+    const add = (group, label, test) => out.push({ group, label, test });
+    const uniq = (f) => [...new Set(CHARACTERS.map(f))];
+    uniq((c) => c.g).forEach((v) => add("Giới tính", `Là ${v.toLowerCase()}?`, (c) => c.g === v));
+    uniq((c) => c.era).forEach((v) => add("Thời kỳ", `Thuộc thời kỳ ${v}?`, (c) => c.era === v));
+    [...new Set(CHARACTERS.flatMap((c) => c.roles))].forEach((v) => add("Vai trò", `Có vai trò "${v}"?`, (c) => c.roles.includes(v)));
+    uniq((c) => c.reg).forEach((v) => add("Quê quán", `Quê ở ${v}?`, (c) => c.reg === v));
+    [1000, 1400, 1800].forEach((t) => add("Năm sinh", `Sinh trước năm ${t}?`, (c) => (c.b === null ? null : c.b < t)));
+    [1000, 1300, 1600, 1900].forEach((t) => add("Năm mất", `Mất trước năm ${t}?`, (c) => (c.d === null ? null : c.d < t)));
+    return out;
+  }
+  function newQ20() {
+    if (!qList) qList = buildQuestions();
+    let c;
+    do { c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]; } while (c === qAnswer && CHARACTERS.length > 1);
+    qAnswer = c; qa = []; qWrong = 0; qGuessed = []; qCands = CHARACTERS.slice(); qOver = false;
+    closeCard();
+    $("q20-result").hidden = true;
+    $("q20-guess").disabled = false;
+    $("q20-guess").value = "";
+    if (qHide) qHide();
+    // dựng nút câu hỏi theo nhóm
+    const box = $("q20-questions");
+    box.innerHTML = "";
+    const groups = {};
+    qList.forEach((q, i) => {
+      if (!groups[q.group]) {
+        const g = document.createElement("div");
+        g.className = "qgroup";
+        const h = document.createElement("h4");
+        h.textContent = q.group;
+        const row = document.createElement("div");
+        row.className = "qrow";
+        g.append(h, row);
+        box.appendChild(g);
+        groups[q.group] = row;
+      }
+      const b = document.createElement("button");
+      b.className = "qbtn";
+      b.textContent = q.label;
+      b.onclick = () => q20Ask(i);
+      groups[q.group].appendChild(b);
+    });
+    q20Render();
+    syncBar();
+  }
+  function q20Ask(i) {
+    if (qOver || qa.length >= Q_MAX || qa.some((x) => x.i === i)) return;
+    const q = qList[i];
+    const r = q.test(qAnswer);
+    qa.push({ i, r });
+    qCands = qCands.filter((c) => q.test(c) === r);
+    q20Render();
+  }
+  function q20Render() {
+    $("q20-status").textContent = qOver ? "" :
+      `Còn ${Q_MAX - qa.length} câu hỏi · Đoán sai ${qWrong}/${Q_WRONG_MAX} · Còn ${qCands.length} nhân vật phù hợp`;
+    [...$("q20-questions").querySelectorAll(".qbtn")].forEach((b, i) => {
+      const a = qa.find((x) => x.i === i);
+      b.className = "qbtn" + (a ? (a.r === true ? " yes" : a.r === false ? " no" : " unk") : "");
+      b.disabled = qOver || !!a || qa.length >= Q_MAX;
+    });
+    const log = $("q20-log");
+    log.innerHTML = "";
+    qa.slice().reverse().forEach((x) => {
+      const d = document.createElement("div");
+      d.className = x.r === true ? "yes" : x.r === false ? "no" : "unk";
+      const s = document.createElement("span");
+      s.textContent = qList[x.i].label;
+      const b = document.createElement("b");
+      b.textContent = x.r === true ? "CÓ" : x.r === false ? "KHÔNG" : "KHÔNG RÕ";
+      d.append(s, b);
+      log.appendChild(d);
+    });
+    $("q20-csum").textContent = `Danh sách còn phù hợp: ${qCands.length}/${CHARACTERS.length} (bấm để xem)`;
+    const chips = $("q20-chips");
+    chips.innerHTML = "";
+    CHARACTERS.slice().sort((a, b) => (a.b ?? a.d) - (b.b ?? b.d)).forEach((c) => {
+      const s = document.createElement("span");
+      s.className = "chipc" + (qCands.includes(c) ? "" : " off");
+      s.textContent = c.name;
+      chips.appendChild(s);
+    });
+  }
+  function q20Guess(c) {
+    if (qOver || qGuessed.includes(c)) return;
+    qGuessed.push(c);
+    if (c === qAnswer) { q20Finish(true); return; }
+    qWrong++;
+    qCands = qCands.filter((x) => x !== c);
+    if (qWrong >= Q_WRONG_MAX) q20Finish(false); else q20Render();
+  }
+  function q20Finish(won) {
+    if (qOver) return;
+    qOver = true;
+    $("q20-guess").disabled = true;
+    award(won, Math.max(20, 100 - qa.length * 3 - qWrong * 15));
+    q20Render();
+    showResult($("q20-result"), won, qAnswer, won ? `Hỏi ${qa.length} câu, đoán sai ${qWrong} lần` : "", !won);
+    showCard(won, qAnswer, `🎉 Chính xác! Hỏi ${qa.length} câu, đoán sai ${qWrong} lần`);
+  }
+  qHide = attachSuggest($("q20-guess"), $("q20-suggest"), () => !qOver, () => qGuessed, q20Guess);
+
+  // ===== Chế độ Đoán câu nói =====
+  // Điểm thắng: lượt 1 = 100, lượt 2 = 60, lượt 3 = 30; mở gợi ý thủ công trừ 10/lần (tối thiểu 10).
+  const byName = (n) => CHARACTERS.find((c) => c.name === n);
+  const QT = (typeof QUOTES !== "undefined" ? QUOTES : []).filter((q) => byName(q.name));
+  let qtCur = null, qtWrong = [], qtShown = 0, qtManual = 0, qtOver = false, qtHide = null;
+  const qtHintList = (ch) => [`🕰️ Thời kỳ: ${ch.era}`, `👤 ${ch.g} · Vai trò: ${ch.roles.join(", ")}`, `💡 ${ch.tt}`];
+  function newQuote() {
+    if (!QT.length) { $("qt-text").textContent = "Chưa có dữ liệu câu nói."; return; }
+    let q;
+    do { q = QT[Math.floor(Math.random() * QT.length)]; } while (q === qtCur && QT.length > 1);
+    qtCur = q; qtWrong = []; qtShown = 0; qtManual = 0; qtOver = false;
+    closeCard();
+    $("qt-result").hidden = true;
+    $("qt-guess").disabled = false;
+    $("qt-guess").value = "";
+    if (qtHide) qtHide();
+    qtRender();
+    syncBar();
+  }
+  function qtRender() {
+    $("qt-text").textContent = "“" + qtCur.q + "”";
+    $("qt-status").textContent = qtOver ? "" :
+      `Lượt đoán ${Math.min(qtWrong.length + 1, 3)}/3` + (qtWrong.length ? " · Đã đoán sai: " + qtWrong.map((c) => c.name).join(", ") : "");
+    const box = $("qt-hints");
+    box.hidden = qtShown === 0;
+    box.innerHTML = "";
+    qtHintList(byName(qtCur.name)).slice(0, qtShown).forEach((t) => {
+      const d = document.createElement("div");
+      d.textContent = t;
+      box.appendChild(d);
+    });
+  }
+  function qtHint() {
+    if (qtOver || qtShown >= 3) return;
+    qtShown++; qtManual++;
+    qtRender(); syncBar();
+  }
+  function qtGuess(c) {
+    if (qtOver || qtWrong.includes(c)) return;
+    if (c.name === qtCur.name) { qtFinish(true); return; }
+    qtWrong.push(c);
+    qtShown = Math.max(qtShown, Math.min(2, qtWrong.length)); // sai thì tự mở gợi ý tiếp theo (không trừ điểm)
+    if (qtWrong.length >= 3) qtFinish(false); else { qtRender(); syncBar(); }
+  }
+  function qtFinish(won) {
+    if (qtOver) return;
+    qtOver = true;
+    $("qt-guess").disabled = true;
+    const ch = byName(qtCur.name);
+    award(won, Math.max(10, [100, 60, 30][qtWrong.length] - qtManual * 10));
+    qtRender();
+    showResult($("qt-result"), won, ch, "Nguồn: " + qtCur.src, !won);
+    showCard(won, ch, `🎉 Chính xác! Lượt đoán thứ ${qtWrong.length + 1}`, qtCur);
+    syncBar();
+  }
+  qtHide = attachSuggest($("qt-guess"), $("qt-suggest"), () => !qtOver, () => qtWrong, qtGuess);
+
+  // ===== Chuyển chế độ =====
+  function syncBar() {
+    const h = $("btn-hint");
+    if (mode === "classic") h.disabled = over || guesses.length < HINT_AFTER;
+    else if (mode === "q20") h.disabled = true;
+    else h.disabled = qtOver || qtShown >= 3;
+  }
+  const inited = { classic: true };
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.onclick = () => {
+      mode = t.dataset.mode;
+      document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === t));
+      ["classic", "q20", "quote"].forEach((m) => { $("view-" + m).hidden = m !== mode; });
+      closeCard();
+      if (!inited[mode]) { inited[mode] = true; newGame(); }
+      syncBar();
+    };
+  });
 
   renderStats();
   newGame();
