@@ -29,7 +29,9 @@ Trang web tĩnh (HTML, CSS, JavaScript thuần), không cần máy chủ hay cô
 
 Muốn chạy thử trên máy: mở thư mục bằng một máy chủ tĩnh bất kỳ (ví dụ extension Live Server của VS Code) rồi mở `index.html`.
 
-## Thêm hoặc sửa nội dung
+## Thêm hoặc sửa nội dung (dành cho tác giả)
+
+Phần này là hướng dẫn của tác giả để cập nhật nội dung. Theo giấy phép, người khác không được phân phối bản đã chỉnh sửa; nếu muốn đóng góp nhân vật hoặc sửa lỗi, hãy gửi qua mục Issues.
 
 - **Thêm nhân vật:** thêm một dòng vào `data.js` và một đoạn tiểu sử cùng tên vào `bios.js`. Phần gợi ý (`tt`) không được chứa tên nhân vật.
 - **Thêm câu nói:** thêm vào `quotes.js`, tên phải trùng đúng với tên trong `data.js`.
@@ -43,4 +45,4 @@ Dữ liệu được biên soạn để học tập và ôn luyện. Năm sinh, 
 
 ## Giấy phép
 
-Tác giả: **Abu**. Dự án theo giấy phép [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.vi): được chia sẻ và chỉnh sửa, nhưng phải ghi tên tác giả và không dùng cho mục đích thương mại. Chi tiết trong file `LICENSE`.
+Tác giả: **Abu**. Dự án theo giấy phép [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.vi): được chia sẻ nguyên bản, nhưng phải ghi tên tác giả, không dùng cho mục đích thương mại và không phân phối bản đã chỉnh sửa. Chi tiết trong file `LICENSE`.

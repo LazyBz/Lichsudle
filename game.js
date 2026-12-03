@@ -667,13 +667,20 @@
       d.append(s, b);
       log.appendChild(d);
     });
-    $("q20-csum").textContent = `Danh sách còn phù hợp: ${qCands.length}/${CHARACTERS.length} (bấm để xem)`;
+    $("q20-csum").textContent = `Danh sách còn phù hợp: ${qCands.length}/${CHARACTERS.length} (bấm tên để đoán)`;
     const chips = $("q20-chips");
     chips.innerHTML = "";
     CHARACTERS.slice().sort((a, b) => (a.b ?? a.d) - (b.b ?? b.d)).forEach((c) => {
-      const s = document.createElement("span");
-      s.className = "chipc" + (qCands.includes(c) ? "" : " off");
+      const live = qCands.includes(c);
+      const s = document.createElement(live && !qOver ? "button" : "span");
+      s.className = "chipc" + (live ? "" : " off");
       s.textContent = c.name;
+      if (live && !qOver) {
+        s.type = "button";
+        s.classList.add("pick");
+        s.title = "Bấm để đoán nhân vật này";
+        s.onclick = () => { if (confirm(`Đoán đáp án là "${c.name}"?`)) q20Guess(c); };
+      }
       chips.appendChild(s);
     });
   }
