@@ -42,5 +42,8 @@ const QUOTES = [
   { name: "Nguyễn Viết Xuân", q: "Nhằm thẳng quân thù mà bắn!", src: "Lời hô với đồng đội khi bị thương nặng, năm 1964" },
   { name: "Chính Hữu", q: "Súng bên súng, đầu sát bên đầu,\nĐêm rét chung chăn thành đôi tri kỷ.", src: "Đồng chí (1948)" },
   { name: "Quang Dũng", q: "Sông Mã xa rồi Tây Tiến ơi!\nNhớ về rừng núi nhớ chơi vơi.", src: "Tây Tiến (1948)" },
+  { name: "Vũ Đình Liên", q: "Mỗi năm hoa đào nở,\nLại thấy ông đồ già.", src: "Ông đồ (1936)" },
+  { name: "Phạm Tiến Duật", q: "Không có kính, ừ thì có bụi,\nBụi phun tóc trắng như người già.", src: "Bài thơ về tiểu đội xe không kính (1969)" },
+  { name: "Thanh Hải", q: "Ta làm con chim hót,\nTa làm một nhành hoa.", src: "Mùa xuân nho nhỏ (1980)" },
   { name: "Lê Thánh Tông", q: "Một thước núi, một tấc sông của Tiên đế để lại, không thể bỏ, phải kiên quyết tranh biện, không để họ lấn dần.", src: "Chỉ dụ gửi biên thần năm 1473" },
 ];

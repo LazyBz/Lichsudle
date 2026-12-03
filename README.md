@@ -25,6 +25,7 @@ Trang web tĩnh (HTML, CSS, JavaScript thuần), không cần máy chủ hay cô
 | `bios.js` | Tiểu sử ngắn của từng nhân vật |
 | `quotes.js` | Câu nói và câu thơ cho chế độ Câu nói |
 | `tags.js` | Nhãn bổ sung cho chế độ 20 câu hỏi |
+| `review.html` | Trang đọc toàn bộ dữ liệu của mọi nhân vật (tìm kiếm, lọc, tải CSV, in) để kiểm tra nội dung |
 | `drum.png` | Họa tiết trống đồng làm nền |
 
 Muốn chạy thử trên máy: mở thư mục bằng một máy chủ tĩnh bất kỳ (ví dụ extension Live Server của VS Code) rồi mở `index.html`.

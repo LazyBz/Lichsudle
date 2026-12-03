@@ -15,6 +15,7 @@ const TAGS = {
     "Thái Phiên", "Cao Thắng", "Tống Duy Tân", "Mai Xuân Thưởng", "Võ Nguyên Giáp", "Văn Tiến Dũng",
     "Nguyễn Chí Thanh", "Hoàng Văn Thái", "Chu Văn Tấn", "Phan Đình Giót", "Tô Vĩnh Diện", "Bế Văn Đàn",
     "Nguyễn Viết Xuân", "Võ Thị Sáu", "Nguyễn Thị Định", "Nguyễn Văn Trỗi", "Kim Đồng", "Đặng Thùy Trâm",
+    "Nguyễn Văn Thạc", "Trần Quốc Tảng",
   ],
   // Mất vì bị xử tử, tử trận, hy sinh hoặc tự vẫn khi thất bại
   tuxu: [
@@ -28,6 +29,7 @@ const TAGS = {
     "Trần Phú", "Võ Thị Sáu", "Nguyễn Văn Trỗi", "Lý Tự Trọng", "Nguyễn Đức Cảnh", "Kim Đồng", "Đặng Thùy Trâm",
     "Hồ Tùng Mậu", "Nguyễn Văn Tố", "Phan Đình Giót", "Tô Vĩnh Diện", "Bế Văn Đàn", "Nguyễn Viết Xuân",
     "Nguyễn An Ninh", "Đinh Bộ Lĩnh", "Đinh Liễn", "Ngô Xương Văn", "Dương Đình Nghệ", "Nguyễn Bặc", "Cao Bá Quát",
+    "Nguyễn Văn Thạc", "Nguyễn Hữu Cầu", "Kiều Công Tiễn", "Nguyễn Thi", "Ngô Đình Diệm", "Thích Quảng Đức", "Tô Ngọc Vân",
   ],
   // Từng bị tù, đày hoặc quản thúc
   tu: [
@@ -44,6 +46,7 @@ const TAGS = {
     "Trần Hưng Đạo", "Trần Quang Khải", "Trần Nhật Duật", "Trần Quốc Toản", "Trần Nguyên Đán", "Trần Ích Tắc",
     "Huyền Trân", "Đinh Liễn", "Ỷ Lan", "Dương Vân Nga", "Nguyễn Hoàng", "Trịnh Kiểm", "Trịnh Tùng", "Trịnh Tráng",
     "Trịnh Căn", "Trịnh Sâm", "Cường Để", "Nguyễn Nhạc", "Nguyễn Lữ", "Tôn Thất Thuyết",
+    "Trần Liễu", "Trần Quốc Tảng",
   ],
   // Tác giả có tác phẩm thường được học trong sách giáo khoa
   sgk: [
@@ -54,5 +57,6 @@ const TAGS = {
     "Chế Lan Viên", "Thế Lữ", "Lưu Trọng Lư", "Nguyễn Bính", "Nam Cao", "Nguyễn Tuân", "Ngô Tất Tố",
     "Nguyên Hồng", "Thạch Lam", "Nguyễn Công Hoan", "Vũ Trọng Phụng", "Tô Hoài", "Kim Lân", "Chính Hữu",
     "Quang Dũng", "Tế Hanh", "Nguyễn Đình Thi", "Xuân Quỳnh", "Nguyễn Quang Sáng", "Nguyễn Minh Châu",
+    "Vũ Đình Liên", "Thanh Tịnh", "Nguyễn Thi", "Phạm Tiến Duật", "Thanh Hải",
   ],
 };

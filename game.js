@@ -514,15 +514,13 @@
     const q = norm($("listfilter").value);
     const box = $("listbody");
     box.innerHTML = "";
-    CHARACTERS.filter((c) => !q || norm(c.name + " " + c.era + " " + c.roles.join(" ")).includes(q))
+    CHARACTERS.filter((c) => !q || norm(c.name).includes(q))
       .sort((a, b) => (a.b ?? a.d) - (b.b ?? b.d))
       .forEach((c) => {
         const d = document.createElement("div");
         const t = document.createElement("b");
         t.textContent = `${c.name} (${fmtYear(c.b)} – ${fmtYear(c.d)})`;
-        const s = document.createElement("small");
-        s.textContent = `${c.era} · ${c.roles.join(", ")} · ${c.tt}`;
-        d.append(t, s);
+        d.append(t);
         box.appendChild(d);
       });
   }

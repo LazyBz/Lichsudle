@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra dữ liệu – Sử Việt Đoán Người</title>
+<style>
+  :root{--bg:#fffaf0;--ink:#2b1a14;--gold:#b8860b;--line:#e3d3b0;--red:#a3271f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{position:sticky;top:0;z-index:5;background:#4a1812;color:#fff4dc;padding:10px 16px;box-shadow:0 2px 8px #0005}
+  header h1{margin:0 0 6px;font-size:1.15rem;color:#e8c35a}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tools input,.tools select{padding:7px 10px;border-radius:8px;border:1px solid #c9a34a;font-size:.95rem}
+  .tools input{flex:1;min-width:200px}
+  .tools button,.tools a.btn{background:#e8c35a;color:#3a1208;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;text-decoration:none;font-size:.9rem}
+  .info{margin:10px 16px;font-size:.9rem}
+  .info b{color:var(--red)}
+  main{padding:0 16px 40px;max-width:1100px;margin:0 auto;display:grid;gap:12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card h2{margin:0;font-size:1.1rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .card h2 small{color:#7a6a58;font-weight:400}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;margin:8px 0;font-size:.9rem}
+  .meta span b{color:var(--gold)}
+  .warn{color:var(--red);font-weight:700}
+  .row{margin:6px 0;font-size:.93rem}
+  .row b{display:inline-block;min-width:78px;color:var(--gold)}
+  .tag{display:inline-block;background:#f3e6c4;border-radius:999px;padding:1px 9px;margin:2px 4px 2px 0;font-size:.8rem}
+  .quote{border-left:3px solid var(--gold);padding:2px 10px;margin:4px 0;white-space:pre-line;font-style:italic;background:#fbf4e1}
+  .quote small{display:block;font-style:normal;color:#7a6a58}
+  .empty{padding:30px;text-align:center;color:#7a6a58}
+  @media print{header .tools,.tools{display:none}header{position:static;background:none;color:#000;box-shadow:none}header h1{color:#000}.card{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 Kiểm tra dữ liệu – Sử Việt Đoán Người</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Tìm theo tên, thời kỳ, vai trò, quê, nội dung tiểu sử…">
+    <select id="era"><option value="">Mọi thời kỳ</option></select>
+    <select id="sort">
+      <option value="time">Xếp theo thời gian</option>
+      <option value="name">Xếp theo tên A–Z</option>
+    </select>
+    <button id="csv">⬇ Tải CSV (mở bằng Excel)</button>
+    <button id="print">🖨 In</button>
+    <a class="btn" href="index.html">← Về game</a>
+  </div>
+</header>
+<div class="info" id="info"></div>
+<main id="list"></main>
+
+<script src="data.js"></script>
+<script src="bios.js"></script>
+<script src="quotes.js"></script>
+<script src="tags.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  const year = (y) => (y === null ? "?" : y);
+  const TAGNAMES = {
+    chong: "Chiến đấu chống ngoại xâm bằng vũ trang",
+    tuxu: "Mất vì bị xử tử / tử trận / hy sinh",
+    tu: "Từng bị tù / đày / quản thúc",
+    hoang: "Hoàng tộc / dòng dõi vua chúa",
+    sgk: "Có tác phẩm học trong sách giáo khoa",
+  };
+  const tagsOf = (c) => {
+    const out = [];
+    for (const k in TAGNAMES) if (TAGS[k].includes(c.name)) out.push(TAGNAMES[k]);
+    if (!TAGS.hoang.includes(c.name) && c.roles.includes(R.V)) out.push(TAGNAMES.hoang + " (do là Vua)");
+    return out;
+  };
+  const quotesOf = (c) => QUOTES.filter((q) => q.name === c.name);
+  const sortKey = (c) => (c.b !== null ? c.b : c.d);
+
+  Object.values(E).forEach((e) => {
+    const o = document.createElement("option");
+    o.value = e; o.textContent = e;
+    $("era").appendChild(o);
+  });
+
+  function view() {
+    const q = norm($("q").value.trim());
+    const era = $("era").value;
+    let list = CHARACTERS.filter((c) => {
+      if (era && c.era !== era) return false;
+      if (!q) return true;
+      const text = [c.name, c.era, c.roles.join(" "), c.reg, c.g, c.tt, c.ts, quotesOf(c).map((x) => x.q + " " + x.src).join(" ")].join(" ");
+      return norm(text).includes(q);
+    });
+    list = list.slice().sort($("sort").value === "name"
+      ? (a, b) => a.name.localeCompare(b.name, "vi")
+      : (a, b) => sortKey(a) - sortKey(b));
+    const total = CHARACTERS.length;
+    const noBirth = CHARACTERS.filter((c) => c.b === null).length;
+    const noDeath = CHARACTERS.filter((c) => c.d === null).length;
+    $("info").innerHTML = `Đang hiện <b>${list.length}</b> / ${total} nhân vật · ${QUOTES.length} câu nói · ` +
+      `${noBirth} người chưa rõ năm sinh, ${noDeath} người chưa rõ năm mất (hiện dấu <b>?</b>). ` +
+      `Mọi nội dung này là dữ liệu đang chạy trong game; nếu thấy sai, hãy ghi lại tên và chi tiết cần sửa.`;
+    const box = $("list");
+    box.innerHTML = "";
+    if (!list.length) { box.innerHTML = '<div class="empty">Không có nhân vật nào phù hợp.</div>'; return; }
+    list.forEach((c, i) => {
+      const d = document.createElement("div");
+      d.className = "card";
+      const qs = quotesOf(c);
+      const tags = tagsOf(c);
+      d.innerHTML =
+        `<h2><span></span><small></small></h2>` +
+        `<div class="meta"></div>` +
+        `<div class="row"><b>Gợi ý:</b> <span class="tt"></span></div>` +
+        `<div class="row"><b>Tiểu sử:</b> <span class="ts"></span></div>` +
+        `<div class="row"><b>Nhãn 20 câu:</b> <span class="tg"></span></div>` +
+        (qs.length ? `<div class="row"><b>Câu nói:</b><div class="qs"></div></div>` : "");
+      d.querySelector("h2 span").textContent = c.name;
+      d.querySelector("h2 small").textContent = `${c.era} · ${year(c.b)} – ${year(c.d)}`;
+      const meta = d.querySelector(".meta");
+      const addMeta = (k, v, warn) => {
+        const s = document.createElement("span");
+        const b = document.createElement("b"); b.textContent = k + ": ";
+        const t = document.createElement("span"); t.textContent = v; if (warn) t.className = "warn";
+        s.append(b, t); meta.appendChild(s);
+      };
+      addMeta("Giới tính", c.g);
+      addMeta("Vai trò", c.roles.join(", "));
+      addMeta("Quê (miền)", c.reg);
+      addMeta("Năm sinh", year(c.b), c.b === null);
+      addMeta("Năm mất", year(c.d), c.d === null);
+      d.querySelector(".tt").textContent = c.tt;
+      d.querySelector(".ts").textContent = c.ts;
+      const tg = d.querySelector(".tg");
+      if (!tags.length) tg.textContent = "(không có nhãn nào)";
+      tags.forEach((t) => { const s = document.createElement("span"); s.className = "tag"; s.textContent = t; tg.appendChild(s); });
+      if (qs.length) {
+        const qb = d.querySelector(".qs");
+        qs.forEach((x) => {
+          const e = document.createElement("div");
+          e.className = "quote";
+          e.textContent = x.q;
+          const s = document.createElement("small");
+          s.textContent = "— " + x.src;
+          e.appendChild(s);
+          qb.appendChild(e);
+        });
+      }
+      box.appendChild(d);
+    });
+  }
+
+  function csvCell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+  $("csv").onclick = () => {
+    const head = ["STT", "Tên", "Giới tính", "Thời kỳ", "Vai trò", "Năm sinh", "Năm mất", "Quê (miền)", "Gợi ý", "Tiểu sử", "Nhãn 20 câu", "Câu nói"];
+    const rows = CHARACTERS.slice().sort((a, b) => sortKey(a) - sortKey(b)).map((c, i) => [
+      i + 1, c.name, c.g, c.era, c.roles.join(", "), year(c.b), year(c.d), c.reg, c.tt, c.ts,
+      tagsOf(c).join("; "), quotesOf(c).map((x) => x.q.replace(/\n/g, " / ") + " — " + x.src).join(" | "),
+    ]);
+    const text = "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    a.download = "su-viet-doan-nguoi-du-lieu.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("print").onclick = () => window.print();
+  ["q", "era", "sort"].forEach((id) => $(id).addEventListener("input", view));
+  view();
+})();
+</script>
+</body>
+</html>
