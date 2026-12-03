@@ -21,7 +21,15 @@
   let playerName = localStorage.getItem(NAME_KEY) || "";
   let hintUsed = false;
   let lastPts = 0;
-  const makeSession = () => ({ id: Date.now(), score: 0, played: 0, won: 0, streak: 0, bestStreak: 0 });
+  const makeSession = () => ({ id: Date.now(), score: 0, played: 0, won: 0, streak: 0, bestStreak: 0, hist: [] });
+  // Chọn ngẫu nhiên một phần tử chưa xuất hiện trong phiên này (hết thì cho lặp lại), tránh cả ván vừa rồi
+  function pickFresh(pool, nameOf, prevName) {
+    const used = new Set(session.hist.map((h) => h.name));
+    let c = pool.filter((x) => !used.has(nameOf(x)));
+    if (!c.length) c = pool;
+    if (c.length > 1) c = c.filter((x) => nameOf(x) !== prevName);
+    return c[Math.floor(Math.random() * c.length)];
+  }
   let session = makeSession();
   let shownScore = 0;
   const loadLB = () => { try { return JSON.parse(localStorage.getItem(LB_KEY) || "[]"); } catch (e) { return []; } };
@@ -54,6 +62,21 @@
     add("sscore", `${session.score} điểm`);
     add("sline", `🔥 Chuỗi thắng: ${session.streak}`);
     add("sline", `✅ Thắng ${session.won}/${session.played} ván`);
+    renderHist();
+  }
+  // Danh sách nhân vật đã chơi trong phiên (hiện bên phải, dưới khung điểm)
+  function renderHist() {
+    const box = $("hist");
+    box.hidden = !session.hist.length;
+    $("hist-title").textContent = `📜 Đã chơi (${session.hist.length})`;
+    const list = $("hist-list");
+    list.innerHTML = "";
+    session.hist.slice().reverse().forEach((h) => {
+      const d = document.createElement("div");
+      d.className = h.won ? "ok" : "bad";
+      d.textContent = (h.won ? "✓ " : "✗ ") + h.name;
+      list.appendChild(d);
+    });
   }
   function askName(done) {
     const dlg = $("dlg-name");
@@ -235,9 +258,7 @@
   let mode = "classic";
   function newGame() { ({ classic: newClassic, q20: newQ20, quote: newQuote })[mode](); }
   function newClassic() {
-    let c;
-    do { c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]; }
-    while (answer && c === answer && CHARACTERS.length > 1);
+    const c = pickFresh(CHARACTERS, (x) => x.name, answer && answer.name);
     answer = c;
     imgPromise = fetchImage(c); // tải ảnh sẵn để thẻ hiện ra nhanh
     closeCard();
@@ -345,7 +366,7 @@
     $("btn-hint").disabled = true;
     let base = Math.max(20, 100 - (guesses.length - 1) * 8);
     if (hintUsed) base = Math.max(10, base - 15);
-    award(won, base);
+    award(won, base, answer);
     const r = $("result");
     r.hidden = false;
     r.innerHTML = "";
@@ -367,7 +388,8 @@
   }
 
   // Cộng điểm chung cho cả 3 chế độ: base = điểm gốc nếu thắng; thắng liên tiếp được cộng thêm
-  function award(won, base) {
+  function award(won, base, ch) {
+    session.hist.push({ name: ch.name, won });
     let pts = 0;
     if (won) {
       pts = base;
@@ -543,14 +565,49 @@
     uniq((c) => c.era).forEach((v) => add("Thời kỳ", `Thuộc thời kỳ ${v}?`, (c) => c.era === v));
     [...new Set(CHARACTERS.flatMap((c) => c.roles))].forEach((v) => add("Vai trò", `Có vai trò "${v}"?`, (c) => c.roles.includes(v)));
     uniq((c) => c.reg).forEach((v) => add("Quê quán", `Quê ở ${v}?`, (c) => c.reg === v));
-    [1000, 1400, 1800].forEach((t) => add("Năm sinh", `Sinh trước năm ${t}?`, (c) => (c.b === null ? null : c.b < t)));
-    [1000, 1300, 1600, 1900].forEach((t) => add("Năm mất", `Mất trước năm ${t}?`, (c) => (c.d === null ? null : c.d < t)));
+    [1000, 1250, 1450, 1700, 1850, 1900].forEach((t) => add("Năm sinh", `Sinh trước năm ${t}?`, (c) => (c.b === null ? null : c.b < t)));
+    [1000, 1300, 1500, 1800, 1900, 1975].forEach((t) => add("Năm mất", `Mất trước năm ${t}?`, (c) => (c.d === null ? null : c.d < t)));
+
+    // Tuổi thọ (chỉ tính được khi biết cả năm sinh và năm mất)
+    const age = (c) => (c.b === null || c.d === null ? null : c.d - c.b);
+    add("Tuổi thọ", "Thọ trên 60 tuổi?", (c) => (age(c) === null ? null : age(c) > 60));
+    add("Tuổi thọ", "Thọ trên 80 tuổi?", (c) => (age(c) === null ? null : age(c) > 80));
+    add("Tuổi thọ", "Mất khi chưa đến 40 tuổi?", (c) => (age(c) === null ? null : age(c) < 40));
+
+    // Họ và tên
+    ["Nguyễn", "Trần", "Lê", "Lý", "Phạm", "Phan", "Ngô", "Hoàng", "Võ", "Trịnh"]
+      .forEach((h) => add("Họ tên", `Họ ${h}?`, (c) => c.name.startsWith(h + " ")));
+    const words = (c) => c.name.split(" ").length;
+    add("Họ tên", "Tên có 3 chữ?", (c) => words(c) === 3);
+    add("Họ tên", "Có từ 2 vai trò trở lên?", (c) => c.roles.length >= 2);
+
+    // Có sống vào một giai đoạn hay không (suy ra từ năm sinh và năm mất; thiếu dữ liệu thì "không rõ")
+    const lived = (c, lo, hi) => {
+      const bmin = c.b === null ? -Infinity : c.b, bmax = c.b === null ? c.d : c.b;
+      const dmin = c.d === null ? c.b : c.d, dmax = c.d === null ? Infinity : c.d;
+      if (bmax <= hi && dmin >= lo) return true;
+      if (bmin <= hi && dmax >= lo) return null;
+      return false;
+    };
+    add("Mốc lịch sử", "Từng sống thời Tây Sơn (1771–1802)?", (c) => lived(c, 1771, 1802));
+    add("Mốc lịch sử", "Từng sống thời Pháp thuộc (1858–1945)?", (c) => lived(c, 1858, 1945));
+    add("Mốc lịch sử", "Còn sống năm 1945?", (c) => lived(c, 1945, 1945));
+    add("Mốc lịch sử", "Sống đến thế kỷ XX (sau năm 1900)?", (c) => lived(c, 1901, Infinity));
+
+    // Nhãn nhập tay trong tags.js (không có trong danh sách = "Không")
+    if (typeof TAGS !== "undefined") {
+      const inTag = (k) => (c) => TAGS[k].includes(c.name);
+      add("Cuộc đời", "Từng chiến đấu chống ngoại xâm bằng vũ trang?", inTag("chong"));
+      add("Cuộc đời", "Mất vì bị xử tử, tử trận hoặc hy sinh?", inTag("tuxu"));
+      add("Cuộc đời", "Từng bị tù, đày hoặc quản thúc?", inTag("tu"));
+      add("Cuộc đời", "Thuộc hoàng tộc hoặc dòng dõi vua chúa?", (c) => c.roles.includes(R.V) || TAGS.hoang.includes(c.name));
+      add("Cuộc đời", "Có tác phẩm thường học trong sách giáo khoa?", inTag("sgk"));
+    }
     return out;
   }
   function newQ20() {
     if (!qList) qList = buildQuestions();
-    let c;
-    do { c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]; } while (c === qAnswer && CHARACTERS.length > 1);
+    const c = pickFresh(CHARACTERS, (x) => x.name, qAnswer && qAnswer.name);
     qAnswer = c; qa = []; qWrong = 0; qGuessed = []; qCands = CHARACTERS.slice(); qOver = false;
     closeCard();
     $("q20-result").hidden = true;
@@ -632,7 +689,7 @@
     if (qOver) return;
     qOver = true;
     $("q20-guess").disabled = true;
-    award(won, Math.max(20, 100 - qa.length * 3 - qWrong * 15));
+    award(won, Math.max(20, 100 - qa.length * 3 - qWrong * 15), qAnswer);
     q20Render();
     showResult($("q20-result"), won, qAnswer, won ? `Hỏi ${qa.length} câu, đoán sai ${qWrong} lần` : "", !won);
     showCard(won, qAnswer, `🎉 Chính xác! Hỏi ${qa.length} câu, đoán sai ${qWrong} lần`);
@@ -647,8 +704,7 @@
   const qtHintList = (ch) => [`🕰️ Thời kỳ: ${ch.era}`, `👤 ${ch.g} · Vai trò: ${ch.roles.join(", ")}`, `💡 ${ch.tt}`];
   function newQuote() {
     if (!QT.length) { $("qt-text").textContent = "Chưa có dữ liệu câu nói."; return; }
-    let q;
-    do { q = QT[Math.floor(Math.random() * QT.length)]; } while (q === qtCur && QT.length > 1);
+    const q = pickFresh(QT, (x) => x.name, qtCur && qtCur.name);
     qtCur = q; qtWrong = []; qtShown = 0; qtManual = 0; qtOver = false;
     closeCard();
     $("qt-result").hidden = true;
@@ -688,7 +744,7 @@
     qtOver = true;
     $("qt-guess").disabled = true;
     const ch = byName(qtCur.name);
-    award(won, Math.max(10, [100, 60, 30][qtWrong.length] - qtManual * 10));
+    award(won, Math.max(10, [100, 60, 30][qtWrong.length] - qtManual * 10), ch);
     qtRender();
     showResult($("qt-result"), won, ch, "Nguồn: " + qtCur.src, !won);
     showCard(won, ch, `🎉 Chính xác! Lượt đoán thứ ${qtWrong.length + 1}`, qtCur);

@@ -50,6 +50,13 @@ main{max-width:900px;margin:0 auto;padding:10px 12px 70px}
 .cell .arrow{font-size:1.3rem;margin-left:4px}
 .entry{margin-bottom:14px}
 main[hidden]{display:none}
+.hist{position:fixed;top:215px;right:12px;z-index:15;width:190px;max-height:calc(100vh - 290px);overflow:auto;padding:8px 10px;text-align:left;font-size:.8rem;background:#2a0805cc;border:2px solid #8a5a1c;border-radius:12px}
+.hist[hidden]{display:none}
+.hist .htitle{font-weight:800;color:var(--gold);margin-bottom:4px;position:sticky;top:0}
+.hist .ok{color:#8be3ae}
+.hist .bad{color:#ff9a90}
+.hist div div{padding:1px 0}
+@media(max-width:1100px){.hist{display:none}}
 .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
 .tab{background:#0004;color:var(--gold);border:2px solid var(--gold);padding:8px 16px;border-radius:999px;font-size:.95rem}
 .tab.on{background:var(--gold);color:#3a1208}

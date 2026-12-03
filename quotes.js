@@ -36,5 +36,11 @@ const QUOTES = [
   { name: "Hàn Mặc Tử", q: "Sao anh không về chơi thôn Vĩ?", src: "Đây thôn Vĩ Dạ" },
   { name: "Nguyễn Văn Trỗi", q: "Hãy nhớ lấy lời tôi! Đả đảo đế quốc Mỹ! Hồ Chí Minh muôn năm! Việt Nam muôn năm!", src: "Lời nói trước khi bị xử bắn năm 1964" },
   { name: "Trần Phú", q: "Hãy giữ vững chí khí chiến đấu!", src: "Lời nhắn nhủ trước lúc qua đời năm 1931" },
+  { name: "Thân Nhân Trung", q: "Hiền tài là nguyên khí của quốc gia, nguyên khí thịnh thì thế nước mạnh mà càng lên cao, nguyên khí suy thì thế nước yếu mà càng xuống thấp.", src: "Bài ký đề danh tiến sĩ khoa Nhâm Tuất (1442), khắc bia ở Văn Miếu năm 1484" },
+  { name: "Phạm Quỳnh", q: "Truyện Kiều còn, tiếng ta còn;\nTiếng ta còn, nước ta còn.", src: "Bài diễn thuyết nhân lễ kỷ niệm Nguyễn Du năm 1924" },
+  { name: "Lý Tự Trọng", q: "Con đường của thanh niên chỉ có thể là con đường cách mạng, không thể là con đường nào khác.", src: "Lời nói trước khi bị Pháp xử tử năm 1931" },
+  { name: "Nguyễn Viết Xuân", q: "Nhằm thẳng quân thù mà bắn!", src: "Lời hô với đồng đội khi bị thương nặng, năm 1964" },
+  { name: "Chính Hữu", q: "Súng bên súng, đầu sát bên đầu,\nĐêm rét chung chăn thành đôi tri kỷ.", src: "Đồng chí (1948)" },
+  { name: "Quang Dũng", q: "Sông Mã xa rồi Tây Tiến ơi!\nNhớ về rừng núi nhớ chơi vơi.", src: "Tây Tiến (1948)" },
   { name: "Lê Thánh Tông", q: "Một thước núi, một tấc sông của Tiên đế để lại, không thể bỏ, phải kiên quyết tranh biện, không để họ lấn dần.", src: "Chỉ dụ gửi biên thần năm 1473" },
 ];
