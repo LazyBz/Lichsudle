@@ -21,7 +21,33 @@
   let playerName = localStorage.getItem(NAME_KEY) || "";
   let hintUsed = false;
   let lastPts = 0;
-  const makeSession = () => ({ id: Date.now(), score: 0, played: 0, won: 0, streak: 0, bestStreak: 0, hist: [] });
+  const makeSession = () => ({ id: Date.now(), score: 0, played: 0, won: 0, streak: 0, bestStreak: 0, hist: [],
+    stats: { classic: { n: 0, pts: 0 }, q20: { n: 0, pts: 0 }, quote: { n: 0, pts: 0 } } });
+
+  // ===== Rank: tính riêng cho từng chế độ theo điểm trung bình mỗi ván (không tính thưởng chuỗi thắng) =====
+  const RANK_NAMES = [["📖", "Học trò"], ["✍️", "Tú tài"], ["🎓", "Cử nhân"], ["📜", "Tiến sĩ"], ["🌸", "Thám hoa"], ["🥈", "Bảng nhãn"], ["👑", "Trạng nguyên"]];
+  const RANK_MIN = {
+    classic: [0, 20, 40, 55, 70, 80, 90],
+    quote: [0, 20, 40, 55, 70, 80, 90],
+    q20: [0, 25, 38, 50, 60, 68, 75],
+  };
+  const RANK_GAMES = 5; // phải chơi tối thiểu 5 ván trong chế độ đó mới có rank
+  const MODE_NAME = { classic: "Cổ điển", q20: "20 câu hỏi", quote: "Câu nói" };
+  function rankInfo(m) {
+    const st = session.stats[m];
+    if (st.n < RANK_GAMES) return { idx: null, need: RANK_GAMES - st.n };
+    const avg = st.pts / st.n;
+    let idx = 0;
+    RANK_MIN[m].forEach((t, i) => { if (avg >= t) idx = i; });
+    return { idx, avg, next: RANK_MIN[m][idx + 1] };
+  }
+  function toast(text) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  }
   // Chọn ngẫu nhiên một phần tử chưa xuất hiện trong phiên này (hết thì cho lặp lại), tránh cả ván vừa rồi
   function pickFresh(pool, nameOf, prevName) {
     const used = new Set(session.hist.map((h) => h.name));
@@ -62,6 +88,13 @@
     add("sscore", `${session.score} điểm`);
     add("sline", `🔥 Chuỗi thắng: ${session.streak}`);
     add("sline", `✅ Thắng ${session.won}/${session.played} ván`);
+    const ri = rankInfo(mode);
+    if (ri.idx === null) add("srank", `🏅 ${MODE_NAME[mode]}: chưa xếp hạng (còn ${ri.need} ván)`);
+    else {
+      const [ic, nm] = RANK_NAMES[ri.idx];
+      add("srank", `${ic} ${nm} · ${ri.avg.toFixed(1)} đ/ván`);
+      info.lastChild.title = ri.next ? `${MODE_NAME[mode]}: cần trung bình ${ri.next} điểm/ván để lên ${RANK_NAMES[ri.idx + 1][1]}` : "Hạng cao nhất";
+    }
     renderHist();
   }
   // Danh sách nhân vật đã chơi trong phiên (hiện bên phải, dưới khung điểm)
@@ -390,6 +423,9 @@
   // Cộng điểm chung cho cả 3 chế độ: base = điểm gốc nếu thắng; thắng liên tiếp được cộng thêm
   function award(won, base, ch) {
     session.hist.push({ name: ch.name, won });
+    const before = rankInfo(mode).idx;
+    session.stats[mode].n++;
+    session.stats[mode].pts += won ? base : 0;
     let pts = 0;
     if (won) {
       pts = base;
@@ -405,6 +441,11 @@
     lastPts = pts;
     saveSession();
     renderStats();
+    const after = rankInfo(mode).idx;
+    if (after !== null && (before === null || after > before)) {
+      const [ic, nm] = RANK_NAMES[after];
+      toast(before === null ? `${ic} Bạn được xếp hạng ${nm} ở chế độ ${MODE_NAME[mode]}!` : `${ic} Lên hạng ${nm} ở chế độ ${MODE_NAME[mode]}!`);
+    }
     return pts;
   }
 
@@ -565,8 +606,6 @@
     uniq((c) => c.era).forEach((v) => add("Thời kỳ", `Thuộc thời kỳ ${v}?`, (c) => c.era === v));
     [...new Set(CHARACTERS.flatMap((c) => c.roles))].forEach((v) => add("Vai trò", `Có vai trò "${v}"?`, (c) => c.roles.includes(v)));
     uniq((c) => c.reg).forEach((v) => add("Quê quán", `Quê ở ${v}?`, (c) => c.reg === v));
-    [1000, 1250, 1450, 1700, 1850, 1900].forEach((t) => add("Năm sinh", `Sinh trước năm ${t}?`, (c) => (c.b === null ? null : c.b < t)));
-    [1000, 1300, 1500, 1800, 1900, 1975].forEach((t) => add("Năm mất", `Mất trước năm ${t}?`, (c) => (c.d === null ? null : c.d < t)));
 
     // Tuổi thọ (chỉ tính được khi biết cả năm sinh và năm mất)
     const age = (c) => (c.b === null || c.d === null ? null : c.d - c.b);
@@ -605,6 +644,42 @@
     }
     return out;
   }
+  // Câu hỏi về năm: người chơi tự nhập mốc năm (làm tròn đến 5 năm)
+  function yearQuestion(kind, t) {
+    return kind === "b"
+      ? { group: "Năm sinh", label: `Sinh trước năm ${t}?`, test: (c) => (c.b === null ? null : c.b < t) }
+      : { group: "Năm mất", label: `Mất trước năm ${t}?`, test: (c) => (c.d === null ? null : c.d < t) };
+  }
+  function addYearRow(box, kind) {
+    const g = document.createElement("div");
+    g.className = "qgroup qyear";
+    const h = document.createElement("h4");
+    h.textContent = kind === "b" ? "Năm sinh" : "Năm mất";
+    const row = document.createElement("div");
+    row.className = "qrow";
+    const lab = document.createElement("span");
+    lab.textContent = kind === "b" ? "Sinh trước năm" : "Mất trước năm";
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.step = 5; inp.min = 100; inp.max = 2100;
+    inp.value = 1500;
+    inp.className = "yearin";
+    const btn = document.createElement("button");
+    btn.className = "qbtn qask";
+    btn.textContent = "Hỏi";
+    const ask = () => {
+      const v = parseInt(inp.value, 10);
+      if (!(v >= 100 && v <= 2100)) { inp.focus(); return; }
+      const t = Math.round(v / 5) * 5;
+      inp.value = t;
+      q20Ask(yearQuestion(kind, t));
+    };
+    btn.onclick = ask;
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+    row.append(lab, inp, btn, Object.assign(document.createElement("small"), { textContent: "(làm tròn đến 5 năm)" }));
+    g.append(h, row);
+    box.appendChild(g);
+  }
   function newQ20() {
     if (!qList) qList = buildQuestions();
     const c = pickFresh(CHARACTERS, (x) => x.name, qAnswer && qAnswer.name);
@@ -633,35 +708,39 @@
       const b = document.createElement("button");
       b.className = "qbtn";
       b.textContent = q.label;
-      b.onclick = () => q20Ask(i);
+      b._q = q;
+      b.onclick = () => q20Ask(q);
       groups[q.group].appendChild(b);
     });
+    addYearRow(box, "b");
+    addYearRow(box, "d");
     q20Render();
     syncBar();
   }
-  function q20Ask(i) {
-    if (qOver || qa.length >= Q_MAX || qa.some((x) => x.i === i)) return;
-    const q = qList[i];
+  function q20Ask(q) {
+    if (qOver || qa.length >= Q_MAX || qa.some((x) => x.q.label === q.label)) return;
     const r = q.test(qAnswer);
-    qa.push({ i, r });
+    qa.push({ q, r });
     qCands = qCands.filter((c) => q.test(c) === r);
     q20Render();
   }
   function q20Render() {
     $("q20-status").textContent = qOver ? "" :
       `Còn ${Q_MAX - qa.length} câu hỏi · Đoán sai ${qWrong}/${Q_WRONG_MAX} · Còn ${qCands.length} nhân vật phù hợp`;
-    [...$("q20-questions").querySelectorAll(".qbtn")].forEach((b, i) => {
-      const a = qa.find((x) => x.i === i);
+    [...$("q20-questions").querySelectorAll(".qbtn")].forEach((b) => {
+      if (!b._q) { b.disabled = qOver || qa.length >= Q_MAX; return; } // nút "Hỏi" của câu hỏi về năm
+      const a = qa.find((x) => x.q === b._q);
       b.className = "qbtn" + (a ? (a.r === true ? " yes" : a.r === false ? " no" : " unk") : "");
       b.disabled = qOver || !!a || qa.length >= Q_MAX;
     });
+    [...$("q20-questions").querySelectorAll(".yearin")].forEach((i) => { i.disabled = qOver || qa.length >= Q_MAX; });
     const log = $("q20-log");
     log.innerHTML = "";
     qa.slice().reverse().forEach((x) => {
       const d = document.createElement("div");
       d.className = x.r === true ? "yes" : x.r === false ? "no" : "unk";
       const s = document.createElement("span");
-      s.textContent = qList[x.i].label;
+      s.textContent = x.q.label;
       const b = document.createElement("b");
       b.textContent = x.r === true ? "CÓ" : x.r === false ? "KHÔNG" : "KHÔNG RÕ";
       d.append(s, b);
@@ -775,6 +854,7 @@
       closeCard();
       if (!inited[mode]) { inited[mode] = true; newGame(); }
       syncBar();
+      renderStats();
     };
   });
 

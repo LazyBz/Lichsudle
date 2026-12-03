@@ -50,7 +50,10 @@ main{max-width:900px;margin:0 auto;padding:10px 12px 70px}
 .cell .arrow{font-size:1.3rem;margin-left:4px}
 .entry{margin-bottom:14px}
 main[hidden]{display:none}
-.hist{position:fixed;top:215px;right:12px;z-index:15;width:190px;max-height:calc(100vh - 290px);overflow:auto;padding:8px 10px;text-align:left;font-size:.8rem;background:#2a0805cc;border:2px solid #8a5a1c;border-radius:12px}
+.stats .srank{margin-top:4px;padding-top:4px;border-top:1px solid #ff9f1c66;color:#ffd166;font-size:.85rem;font-weight:800}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;padding:12px 22px;border-radius:999px;background:linear-gradient(160deg,#ffd166,#e8a21a);color:#3a1208;font-weight:800;box-shadow:0 6px 24px #000a;animation:toastin .4s ease-out}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+.hist{position:fixed;top:250px;right:12px;z-index:15;width:190px;max-height:calc(100vh - 325px);overflow:auto;padding:8px 10px;text-align:left;font-size:.8rem;background:#2a0805cc;border:2px solid #8a5a1c;border-radius:12px}
 .hist[hidden]{display:none}
 .hist .htitle{font-weight:800;color:var(--gold);margin-bottom:4px;position:sticky;top:0}
 .hist .ok{color:#8be3ae}
@@ -66,6 +69,9 @@ main[hidden]{display:none}
 .qgroup{background:#0003;border-radius:10px;padding:8px 10px}
 .qgroup h4{margin:0 0 6px;font-size:.78rem;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
 .qrow{display:flex;flex-wrap:wrap;gap:6px}
+.yearin{width:92px;padding:5px 8px;font-size:.9rem;border-radius:8px;border:2px solid var(--gold);background:#fff4dc;color:#3a1208}
+.qyear .qrow{align-items:center}
+.qyear small{opacity:.7}
 .qbtn{padding:6px 10px;font-size:.82rem;border-radius:8px}
 .qbtn.yes{background:var(--g);color:#fff}
 .qbtn.no{background:var(--r);color:#fff}
